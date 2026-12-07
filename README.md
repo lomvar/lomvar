@@ -34,7 +34,7 @@ The report also says which checks your logs allow: caching needs `prefix_hash`/`
 agent checks need `trace_id`, retries and duplicates need `prompt_hash` (see "What your logs let
 us check" in the report).
 
-From source: `git clone <repo-url> && cd <repo> && pip install -e '.[dev]' && pytest` (`<repo-url>` is a placeholder: the public repository is not set up yet).
+From source: `git clone https://github.com/lomvar/lomvar && cd lomvar && pip install -e '.[dev]' && pytest`
 
 ## What it finds
 
