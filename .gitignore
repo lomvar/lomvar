@@ -1,0 +1,24 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.DS_Store
+.env
+*.env
+lomvar-report.html
+lomvar-sample.jsonl
+
+# Internal notes and planning (kept local, not published)
+CLAUDE.md
+docs/backlog.md
+scripts/issues.json
+scripts/create_issues.sh
+lomvar-report.html
+lomvar-sample.jsonl

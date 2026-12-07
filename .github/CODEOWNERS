@@ -1,0 +1,3 @@
+# Disabled for now; enable once the lomvar org has more than one maintainer.
+# Then uncomment and point it at the real team, for example:
+# * @<org>/maintainers

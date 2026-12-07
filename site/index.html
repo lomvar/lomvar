@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Lomvar: find the cheapest AI model setup that keeps quality</title>
+<!-- [Opus fix] Description claimed PRs ship today; v0.1 is a local CLI only. -->
+<meta name="description" content="Lomvar reads your LLM usage logs and code and finds wasted AI spend. The open-source CLI runs locally and never writes prompt or response text. Pull requests with evidence are planned for the hosted service.">
+<!-- DO NOT DEPLOY AS IS: the contact email needs the final domain ([FILL: email]). -->
+<style>
+:root{
+  --bg:#f7f8fa; --surface:#ffffff; --surface-2:#eef1f4; --text:#14202b; --muted:#4a5866; --border:#d3d9e0;
+  --accent:#0b6b5c; --accent-ink:#ffffff; --accent-soft:#e3f2ee; --warn:#7a4f00; --danger:#a32d2d; --info:#1f4f99;
+  --focus:#1f4f99;
+  --fs-xs:.75rem; --fs-sm:.875rem; --fs-md:1rem; --fs-lg:1.125rem; --fs-xl:1.25rem; --fs-2xl:1.5rem; --fs-3xl:2rem; --fs-4xl:2.75rem;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
+  --r1:6px; --r2:10px; --r3:16px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+:root{
+  --bg:#0e1419; --surface:#161e26; --surface-2:#1d2731; --text:#e8edf2; --muted:#a3b0bd; --border:#2b3743;
+  --accent:#4fd1b5; --accent-ink:#06231d; --accent-soft:#12302b; --warn:#e0b04a; --danger:#f08a8a; --info:#8db4f0;
+  --focus:#8db4f0;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:var(--fs-md)/1.6 var(--font);font-variant-numeric:tabular-nums}
+a{color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:var(--r1)}
+.skip{position:absolute;left:-999px;top:0;background:var(--surface);color:var(--text);padding:var(--s3) var(--s4);z-index:10}
+.skip:focus{left:var(--s4);top:var(--s4)}
+.wrap{max-width:68rem;margin:0 auto;padding:0 var(--s5)}
+header.top{border-bottom:1px solid var(--border);background:var(--surface)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:var(--s4);padding-top:var(--s4);padding-bottom:var(--s4);flex-wrap:wrap}
+.brand{font-weight:700;font-size:var(--fs-xl);color:var(--text);text-decoration:none;letter-spacing:-.01em}
+nav ul{list-style:none;margin:0;padding:0;display:flex;gap:var(--s5);flex-wrap:wrap}
+nav a{color:var(--muted);text-decoration:none;font-size:var(--fs-sm)}
+nav a:hover{color:var(--text);text-decoration:underline}
+section{padding:var(--s8) 0;border-bottom:1px solid var(--border)}
+section:last-of-type{border-bottom:0}
+h1{font-size:var(--fs-4xl);line-height:1.1;letter-spacing:-.02em;margin:0 0 var(--s4);max-width:22ch}
+h2{font-size:var(--fs-3xl);line-height:1.2;letter-spacing:-.01em;margin:0 0 var(--s3)}
+h3{font-size:var(--fs-lg);margin:0 0 var(--s2);line-height:1.3}
+p{margin:0 0 var(--s4)}
+.lede{font-size:var(--fs-xl);color:var(--muted);max-width:44rem;line-height:1.5}
+.intro{color:var(--muted);max-width:44rem;margin-bottom:var(--s6)}
+.cta{display:flex;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s5)}
+.btn{display:inline-block;padding:var(--s3) var(--s5);border-radius:var(--r2);font-weight:600;text-decoration:none;border:2px solid var(--accent);min-height:44px;line-height:1.5}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.secondary{background:transparent;color:var(--accent)}
+.btn:hover{filter:brightness(1.08)}
+.note{font-size:var(--fs-sm);color:var(--muted);margin-top:var(--s4)}
+.grid{display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);padding:var(--s5)}
+.card p{color:var(--muted);margin:0;font-size:var(--fs-sm)}
+.step-n{display:inline-flex;width:2rem;height:2rem;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;align-items:center;justify-content:center;margin-bottom:var(--s3)}
+.tag{display:inline-block;font-size:var(--fs-xs);font-weight:600;border:1px solid var(--border);border-radius:var(--r1);padding:2px var(--s2);color:var(--muted);background:var(--surface-2)}
+/* example report */
+.report{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);overflow:hidden}
+.report-head{display:flex;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;padding:var(--s4) var(--s5);background:var(--surface-2);border-bottom:1px solid var(--border);font-size:var(--fs-sm)}
+.label{font-weight:700;color:var(--warn)}
+.nums{display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));padding:var(--s5)}
+.num b{display:block;font-size:var(--fs-3xl);line-height:1.2;letter-spacing:-.01em}
+.num span{font-size:var(--fs-sm);color:var(--muted)}
+.table-scroll{overflow-x:auto;padding:0 var(--s5) var(--s5)}
+table{border-collapse:collapse;width:100%;font-size:var(--fs-sm);min-width:34rem}
+caption{text-align:left;font-weight:600;padding:var(--s2) 0 var(--s3)}
+th,td{text-align:left;padding:var(--s3) var(--s3);border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.04em}
+td.r,th.r{text-align:right}
+.bar{display:block;height:8px;border-radius:4px;background:var(--surface-2);margin-top:6px;position:relative;min-width:6rem}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent)}
+.report-foot{padding:var(--s3) var(--s5);border-top:1px solid var(--border);font-size:var(--fs-sm);color:var(--muted)}
+/* trust */
+.trust li{margin-bottom:var(--s3)}
+.trust ul{padding-left:var(--s5);margin:0}
+/* pricing */
+.price h3{font-size:var(--fs-xl)}
+.price .big{font-size:var(--fs-2xl);font-weight:700;margin:0 0 var(--s3);color:var(--text)}
+.price.hl{border:2px solid var(--accent)}
+details{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:var(--s3)}
+summary{cursor:pointer;padding:var(--s4) var(--s5);font-weight:600;min-height:44px}
+details p{padding:0 var(--s5);color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:1px 6px;border-radius:var(--r1)}
+pre{font-family:var(--mono);font-size:var(--fs-sm);background:var(--surface-2);padding:var(--s4);border-radius:var(--r2);overflow-x:auto;margin:var(--s4) 0 0}
+footer{padding:var(--s7) 0;color:var(--muted);font-size:var(--fs-sm);border-top:1px solid var(--border)}
+footer .wrap{display:flex;justify-content:space-between;gap:var(--s5);flex-wrap:wrap}
+footer ul{list-style:none;padding:0;margin:0;display:flex;gap:var(--s5);flex-wrap:wrap}
+@media (max-width:40rem){
+  h1{font-size:var(--fs-3xl)} h2{font-size:var(--fs-2xl)} section{padding:var(--s7) 0} .lede{font-size:var(--fs-lg)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{body{background:#fff;color:#000} header.top nav,.cta{display:none} section{padding:var(--s5) 0} a{color:#000}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">Lomvar</a>
+    <nav aria-label="Main"><ul>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#finds">What it finds</a></li>
+      <li><a href="#example">Example</a></li>
+      <li><a href="#trust">Privacy</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul></nav>
+  </div>
+</header>
+
+<main id="main">
+<section id="top">
+  <div class="wrap">
+    <h1>Stop overpaying for AI calls.</h1>
+    <!-- [Opus fix] Lede described the planned hosted PR feature in the present tense. -->
+    <p class="lede">Lomvar reads your LLM usage logs and code, finds the calls that cost more than they need to, and shows the numbers behind each fix. In the hosted service we are building, each fix will arrive as a pull request that your team reviews and decides whether to merge.</p>
+    <div class="cta">
+      <a class="btn primary" href="mailto:[FILL: email]">Get a free audit</a>
+      <a class="btn secondary" href="https://github.com/lomvar/lomvar">Run the open-source CLI</a>
+    </div>
+    <p class="note">The CLI runs on your machine, makes no network calls, and never writes prompt or response text to its output.</p>
+  </div>
+</section>
+
+<section id="how" aria-labelledby="how-h">
+  <div class="wrap">
+    <h2 id="how-h">How it works</h2>
+    <p class="intro">Three steps. The first one needs nothing from us.</p>
+    <div class="grid">
+      <div class="card"><span class="step-n" aria-hidden="true">1</span><h3>Audit your logs</h3><p>Point the CLI at a usage log export. It prices every call and writes one HTML report with your spend by call-site and the savings it can see.</p></div>
+      <div class="card"><span class="step-n" aria-hidden="true">2</span><h3>Check the evidence</h3><p>Each finding lists the numbers behind it and a confidence and risk rating. Risky changes are marked "verify with a replay first".</p></div>
+      <div class="card"><span class="step-n" aria-hidden="true">3</span><h3>Merge the fix</h3><p>In the hosted service (planned), each fix will arrive as a pull request with its evidence attached. An engineer on your team reviews and merges it. Lomvar will never push to your main branch.</p></div><!-- [Opus fix] present tense changed to future: the hosted service does not exist yet. -->
+    </div>
+    <p class="note">The hosted service (replay on cheaper setups, quality scoring, pull requests) is in design and not yet available. The audit and the CLI are available now.</p>
+  </div>
+</section>
+
+<section id="finds" aria-labelledby="finds-h">
+  <div class="wrap">
+    <h2 id="finds-h">What it finds</h2>
+    <p class="intro">Eight checks, all plain arithmetic on your own logs. No model decides what counts as waste. Each estimate shows its working.</p>
+    <div class="grid">
+      <div class="card"><h3>Uncached prompt prefixes</h3><p>The same long system prompt is sent again and again at full price when the provider would charge much less for a cached read.</p></div>
+      <div class="card"><h3>Big model on an easy job</h3><p>A top-tier model is doing short classification, extraction or routing work that a smaller model may handle at a fraction of the price.</p></div>
+      <div class="card"><h3>Work that could wait for batch</h3><p>Nightly jobs and reports that nobody is waiting on, paid at the real-time rate instead of the batch discount.</p></div>
+      <div class="card"><h3>Unbounded output</h3><p>Calls with no output limit, where a few runaway answers cost far more than a typical one.</p></div>
+      <div class="card"><h3>Growing agent context</h3><p>Agent steps that resend a longer and longer conversation every time, paying for the same tokens again.</p></div>
+      <div class="card"><h3>Retries and billed errors</h3><p>The same request sent again within a minute, and failed calls that still billed tokens.</p></div>
+      <div class="card"><h3>Runaway loops</h3><p>Agent runs with more than 25 steps, where the extra steps may add cost without adding value.</p></div><!-- [Opus fix] "often" was an unsupported frequency claim. -->
+      <div class="card"><h3>Duplicate calls</h3><p>Identical requests repeated over the day when one stored answer would do.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="example" aria-labelledby="ex-h">
+  <div class="wrap">
+    <h2 id="ex-h">What a report looks like</h2>
+    <p class="intro">Your report opens with the money, then the three actions worth doing first. Every number links back to its evidence.</p>
+    <div class="report" role="region" aria-labelledby="ex-label">
+      <div class="report-head">
+        <span id="ex-label"><span class="label">Example with sample data.</span> Not a real customer.</span>
+        <span>Period: 14 days, normalized to a month</span>
+      </div>
+      <div class="nums">
+        <div class="num"><b>$17,057</b><span>Estimated monthly AI spend</span></div>
+        <div class="num"><b>$3,992 to $4,887</b><span>Estimated monthly savings (23% to 29% of spend; $3,963 of it billing-only, with no change to outputs)</span></div>
+        <div class="num"><b>8</b><span>Findings</span></div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <caption>Top actions, sample data</caption>
+          <thead><tr><th scope="col">Call-site</th><th scope="col">Issue</th><th scope="col" class="r">Per month</th><th scope="col">Confidence</th><th scope="col">Risk</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">agent.research</th><td>Agent context re-sent without caching<span class="bar" aria-hidden="true"><i style="width:80%"></i></span></td><td class="r">$2,554</td><td>Low</td><td>Low</td></tr>
+            <tr><th scope="row">nightly.summarize_tickets</th><td>Background work at full price<span class="bar" aria-hidden="true"><i style="width:40%"></i></span></td><td class="r">$1,261</td><td>High</td><td>Low</td></tr>
+            <tr><th scope="row">agent.research</th><td>Agent runs too many steps<span class="bar" aria-hidden="true"><i style="width:28%"></i></span></td><td class="r">$894</td><td>Low</td><td>Medium</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="report-foot">Pricing as of the date shown in the report. Estimates, not guarantees.</div>
+    </div>
+    <p class="note">The figures above come from <code>lomvar sample</code> (a fictional company, synthetic data) run through <code>lomvar audit</code> with the pricing table dated 2026-12-04. Run the same two commands to reproduce them.</p>
+  </div>
+</section>
+
+<section id="trust" aria-labelledby="trust-h">
+  <div class="wrap">
+    <h2 id="trust-h">Privacy and trust</h2>
+    <p class="intro">You should not have to hand over your prompts to learn whether you are overspending.</p>
+    <div class="grid">
+      <div class="card trust"><h3>What the CLI does today</h3><!-- [Opus fix] scoped: "Read-only" is true of the CLI, not of a future GitHub App with write access. -->
+        <ul>
+          <li><strong>Runs locally.</strong> The CLI works offline on files you already have.</li>
+          <li><strong>No prompts stored.</strong> Reports hold counts, token totals and costs, not message text.</li>
+          <li><strong>Read-only.</strong> It reads logs and code. It never changes them.</li>
+        </ul>
+      </div>
+      <div class="card trust"><h3>How changes will reach your code (hosted service, planned)</h3><!-- [Opus fix] marked as planned; the merge rule is our policy, so we recommend branch protection to enforce it. -->
+        <ul>
+          <li><strong>Pull requests, not pushes.</strong> Fixes will arrive as a pull request on a separate branch.</li>
+          <li><strong>A human always merges.</strong> Our rule is that we never merge. Turn on branch protection that requires a review, and GitHub enforces it too.</li>
+          <li><strong>Not in your request path.</strong> No proxy or gateway sits between your app and your provider.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" aria-labelledby="price-h">
+  <div class="wrap">
+    <h2 id="price-h">Pricing</h2>
+    <!-- [Opus fix] Pricing was stated as a commitment ("you pay only when there are verified savings"). The business plan is still testing a savings share against flat fees and a paid project, so the page must not promise one model. -->
+    <p class="intro">The CLI and your first audit are free. Pricing for the hosted service is not set yet.</p>
+    <div class="grid">
+      <div class="card price"><h3>Free CLI</h3><p class="big">Free</p><p>Open source. Audit logs and scan code on your own machine, as often as you like.</p></div>
+      <div class="card price hl"><h3>Free first audit</h3><p class="big">Free</p><p>Send us a metadata-only log export (token counts and timings, no prompt or response text), or run the CLI yourself and share only the report. We will walk through the findings with you.</p></div>
+      <div class="card price"><h3>Hosted service</h3><p class="big">Planned, not yet priced</p><p>We are testing pricing with our first design partners, including a share of verified savings and a flat monthly fee. Nothing is for sale yet.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" aria-labelledby="faq-h">
+  <div class="wrap">
+    <h2 id="faq-h">Questions</h2>
+    <!-- [Opus fix] "No" was only true for metadata exports or reports. Raw request logs contain prompts, and the planned replay needs prompt text, so both are now stated. -->
+    <details><summary>Do you see my prompts?</summary><p>Not for an audit. The CLI does not write prompt or response text to the report, and it makes no network calls. For a free audit, share the finished report or a metadata-only export. Raw request logs contain your prompts, so run those through the CLI on your own machine. The planned hosted service will test cheaper setups on your real traffic, and that test needs the prompt text for a sample of calls. It will run only if you opt in, and only on the call-sites you choose.</p></details>
+    <details><summary>What log formats work?</summary><p>The CLI reads its own JSONL format, CSV, and request and response logs in the Anthropic or OpenAI API format. Run <code>lomvar sample</code> to see the expected shape.</p></details>
+    <details><summary>How accurate are the savings numbers?</summary><p>They are estimates, shown as a range with a confidence rating, and each lists its assumptions. Changes that could affect answer quality are marked so you can test them on your own traffic before merging.</p></details>
+    <details><summary>Can Lomvar change my code on its own?</summary><p>The CLI never changes your code. The planned hosted service will open pull requests on a separate branch. A person on your team reviews and merges them, and you can close any pull request you do not want.</p></details><!-- [Opus fix] future tense; CLI vs hosted made explicit. -->
+    <details><summary>Is this a gateway or proxy?</summary><p>No. Lomvar works from logs and code. Nothing sits between your application and your model provider, so a Lomvar outage cannot slow down or take down your application.</p></details><!-- [Opus fix] narrowed: a merged change (e.g. batch) can change latency; only our outage cannot. -->
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Lomvar. Estimates, not guarantees.</div>
+    <ul>
+      <li><a href="https://github.com/lomvar/lomvar">GitHub</a></li>
+      <li><a href="mailto:[FILL: email]">[FILL: email]</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

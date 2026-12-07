@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lomvar"
+version = "0.1.0"
+description = "Find where your LLM bill goes and what to cut. A private, local audit of your LLM usage logs and code."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Lomvar" }]
+keywords = ["llm", "finops", "cost-optimization", "prompt-caching", "anthropic", "openai", "ai-agents"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+lomvar = "lomvar.cli:main"
+
+[project.urls]
+Repository = "https://github.com/lomvar/lomvar"
+# Add Homepage once the domain is registered.
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lomvar"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.hatch.build.targets.sdist]
+# Ship source, tests and docs; keep internal backlog and repo plumbing out of the release.
+exclude = ["/.github", "/scripts", "/.gitattributes"]

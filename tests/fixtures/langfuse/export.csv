@@ -1,0 +1,4 @@
+id,trace_id,type,name,start_time,end_time,model,model_parameters,input,output,usage_details,level,metadata
+c1,k1,GENERATION,draft-reply,2026-11-04T10:00:00Z,2026-11-04T10:00:03Z,claude-haiku-5-5,"{""max_tokens"": 100, ""temperature"": ""0.5""}","[{""role"": ""user"", ""content"": ""hello""}]",ok,"{""input"": 10, ""output"": 20, ""total"": 30}",DEFAULT,"{""env"": ""prod""}"
+c2,k1,SPAN,step,2026-11-04T10:00:01Z,,,,,,,DEFAULT,
+c3,k1,GENERATION,draft-reply,2026-11-04T10:01:00Z,,claude-haiku-5-5,,,,"{""input"": 11, ""output"": 21}",DEFAULT,

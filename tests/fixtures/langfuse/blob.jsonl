@@ -1,0 +1,2 @@
+{"id":"b1","trace_id":"t9","type":"GENERATION","name":"extract","start_time":"2026-11-02T08:00:00Z","end_time":"2026-11-02T08:00:01Z","provided_model_name":"gemini-2.5-flash","model_parameters":"{\"maxTokens\": 128}","input":{"messages":[{"role":"user","content":"hi"}]},"usage_details":"{\"input\": 10, \"output\": 5, \"total\": 15}","level":"DEFAULT"}
+{"id":"b2","trace_id":"t9","type":"GENERATION","name":"extract","start_time":"2026-11-02T08:00:05Z","model":"gemini-2.5-flash","usage_details":{"input":20,"output":7},"level":"ERROR","status_message":"boom"}

@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a problem with Lomvar
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command you ran
+      description: The exact lomvar command, with flags, that reproduces the problem.
+  - type: input
+    id: version
+    attributes:
+      label: Lomvar version
+      placeholder: "0.1.0"
+  - type: input
+    id: python-version
+    attributes:
+      label: Python version
+      placeholder: "3.12"
+  - type: input
+    id: operating-system
+    attributes:
+      label: Operating system
+      placeholder: "macOS 15, Ubuntu 24.04, Windows 11"
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed prompt text, secrets and customer data from this report
+          required: true
